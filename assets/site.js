@@ -1,0 +1,28 @@
+(function(){var d=document,$=function(s){return d.querySelector(s)};
+var mb=$('.menu-btn'),nav=$('#nav');function set(o){nav.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);mb.textContent=o?'Close':'Menu'}
+mb.addEventListener('click',function(){set(!nav.classList.contains('open'))});d.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);mb.focus()}});
+d.addEventListener('click',function(e){if(nav.classList.contains('open')&&!e.target.closest('.head'))set(false)});
+/* phone bar: only while no other Book button is on screen */
+var bar=$('.bar');if(bar&&'IntersectionObserver' in window){var seen=new Set(),tog=function(){bar.classList.toggle('on',!seen.size&&scrollY>200&&!nav.classList.contains('open'))};mb.addEventListener('click',function(){setTimeout(tog)});var io=new IntersectionObserver(function(es){es.forEach(function(e){e.isIntersecting?seen.add(e.target):seen.delete(e.target)});tog()},{rootMargin:'-110px 0px 0px 0px'});d.querySelectorAll('main .btn').forEach(function(b){io.observe(b)})}
+/* the row house: filings, inspections and approvals light up floor by floor */
+var h=$('.house');if(h&&'IntersectionObserver' in window){h.classList.add('dim');var o2=new IntersectionObserver(function(e){if(e[0].isIntersecting){o2.disconnect();['a','b','c'].forEach(function(n,i){setTimeout(function(){h.querySelectorAll('[data-n="'+n+'"]').forEach(function(r){r.style.opacity=1})},300+i*750)})}},{threshold:.35});o2.observe(h)}
+/* consultation form: nothing is ever sent */
+var f=$('#ask');if(!f)return;
+var q=new URLSearchParams(location.search).get('service'),r=q&&f.querySelector('input[name=service][value="'+q.replace(/[^a-z]/g,'')+'"]');if(r)r.checked=true;
+var days=$('#days'),now=new Date(),other=$('#other'),date=$('#date'),iso=function(x){return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)},html=day('any','Any day','',true);
+function day(v,l,s,c){return '<label><input type="radio" name="day" data-sun="'+(s?1:'')+'" value="'+v+'"'+(c?' checked':'')+'><span>'+l+'</span></label>'}
+for(var i=1,n=0;n<5;i++){var x=new Date(now);x.setDate(now.getDate()+i);if(/^(11\/25|0\/1)$/.test(x.getMonth()+'/'+x.getDate()))continue;n++;var l=x.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});html+=day(l,l,x.getDay()===0)}
+days.innerHTML=html+day('other','Another day');var tm=new Date(now);tm.setDate(now.getDate()+1);date.min=iso(tm);f.querySelector('[value=any][name=time]').checked=true;
+function sun(s){var ev=f.querySelector('[value=evening]');ev.disabled=s;if(s&&ev.checked)f.querySelector('[value=any][name=time]').checked=true}
+days.addEventListener('change',function(e){other.hidden=e.target.value!=='other';sun(e.target.value==='other'?!!date.value&&new Date(date.value+'T12:00').getDay()===0:!!e.target.dataset.sun)});
+date.addEventListener('change',function(){sun(!!date.value&&new Date(date.value+'T12:00').getDay()===0)});
+var pic=$('#pics');pic.addEventListener('change',function(){var n=pic.files.length;pic.nextElementSibling.textContent=n?n+(n>1?' photos added':' photo added'):'Add photos'});
+/* keep the field and the button above the phone keyboard */
+var vv=window.visualViewport,cur=null;function lift(){if(!cur||innerWidth>860)return;var l=cur.closest('.f'),top=$('.head').getBoundingClientRect().bottom+12,r=l.getBoundingClientRect();scrollBy({top:r.top-top,behavior:'instant'})}
+f.addEventListener('focusin',function(e){if(/INPUT|TEXTAREA/.test(e.target.tagName)&&!/radio|file/.test(e.target.type)){cur=e.target;setTimeout(lift,60);setTimeout(lift,320)}});f.addEventListener('focusout',function(){cur=null});if(vv)vv.addEventListener('resize',lift);
+var chk={name:function(v){return v.trim()?'':'Add your name so we know who to ask for.'},phone:function(v){return v.replace(/\D/g,'').length>9?'':'Add a phone number with the area code.'},date:function(v){return f.querySelector('[name=day]:checked').value!=='other'?'':!v?'Pick a date, or choose Any day.':v<date.min?'Pick a date from tomorrow on.':/-(12-25|01-01)$/.test(v)?'Pick a day other than the holiday.':''}};
+f.addEventListener('input',function(e){if(e.target.getAttribute('aria-invalid')&&chk[e.target.name])err(e.target,chk[e.target.name](e.target.value))});
+function err(i,m){var p=i.parentNode.querySelector('.err');if(m){if(!p){p=d.createElement('small');p.className='err';p.id=i.id+'-e';i.after(p);i.setAttribute('aria-describedby',p.id)}p.textContent=m;i.setAttribute('aria-invalid','true')}else if(p){p.remove();i.removeAttribute('aria-invalid')}}
+f.addEventListener('submit',function(e){e.preventDefault();var nm=f.elements.name,ph=f.elements.phone;[date,nm,ph].forEach(function(i){err(i,chk[i.name](i.value))});var bad=f.querySelector('[aria-invalid]');if(bad){bad.focus();return}
+var v=f.querySelector('[name=day]:checked').value,t=f.querySelector('[name=time]:checked').value,when=v==='any'?'':v==='other'?(date.value?new Date(date.value+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):''):v,tt={any:'',morning:' in the morning',afternoon:' in the afternoon',evening:' after 5 pm'}[t],b=d.createElement('div');b.className='done';b.tabIndex=-1;b.innerHTML='<h2></h2><p></p><p>This is a prototype, so nothing was sent. On the finished site, your request would go straight to the Done Right team.</p>';b.querySelector('h2').textContent='Thanks, '+nm.value.trim().split(' ')[0].replace(/^./,function(c){return c.toUpperCase()})+'.';b.querySelector('p').textContent=when?'You asked for '+when+tt+'. We’d call you to confirm.':'We’d call you to find a day that works.';var ld=$('.slim .lead');if(ld)ld.remove();f.replaceWith(b);b.focus();b.scrollIntoView({block:'center'})});
+})();
